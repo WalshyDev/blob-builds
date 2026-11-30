@@ -20,5 +20,10 @@
 		"@blobdevelopment/eslint-config": "0.1.0",
 		"eslint": "8.55.0",
 		"turbo": "1.11.1"
+	},
+	"overrides": {
+		"@astrojs/cloudflare": {
+			"wrangler": "4.169.1"
+		}
 	}
 }
