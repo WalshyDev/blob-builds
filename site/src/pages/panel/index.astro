@@ -1,35 +1,53 @@
 ---
-import { H1 } from '~/components/html/Headings';
+import { PlusIcon } from '@heroicons/react/20/solid';
 import Layout from '~/layouts/Layout.astro';
-import { ProjectList } from '~/components/projects/panel/ProjectList';
-import { getProjects } from '~/api/api';
-import type { UserResponse } from '@/types/api/user';
+import { getUserProjects } from '~/api/api';
+import ButtonLink from '~/components/html/ButtonLink';
+import Badge from '~/components/ui/Badge';
+import Notice from '~/components/ui/Notice';
 
-const user = Astro.locals.user as UserResponse;
-
-const projects = [];
-const projectsRes = await getProjects(Astro);
-if (projectsRes.success === true && projectsRes.data !== null && projectsRes.data.length > 0) {
-	for (const project of projectsRes.data) {
-		if (project.owner === user.name) {
-			projects.push(project);
-		}
-	}
-}
-console.log(projects);
+const projectsRes = await getUserProjects(Astro);
+const projects = projectsRes.success ? projectsRes.data : [];
 ---
 
-<Layout>
-	<main class='w-4/5 m-auto'>
-		<H1>Control Panel</H1>
+<Layout title='Your projects'>
+	<main>
+		<header class='mb-8 flex flex-wrap items-end justify-between gap-4'>
+			<div>
+				<h1 class='text-3xl font-semibold tracking-tight text-fg'>Your projects</h1>
+				<p class='mt-2'>Manage details, release channels and settings, and see how often your builds are downloaded.</p>
+			</div>
+			<ButtonLink href='/panel/new' style='primary'>
+				<PlusIcon className='h-4 w-4' aria-hidden='true' />
+				New project
+			</ButtonLink>
+		</header>
 
-		<p>
-			This is still a work in progress but you will soon be able to manage all your projects, release channels and builds here.
-		</p>
+		{!projectsRes.success && <Notice tone='error' className='mb-4'>Your projects could not be loaded. Try refreshing in a minute.</Notice>}
 
-		<p>
-			Here are all the projects you own:
-		</p>
-		<ProjectList projects={projects} />
+		{projectsRes.success && projects.length === 0
+			? <div class='rounded-xl border border-dashed border-line px-6 py-16 text-center'>
+				<h2 class='text-lg font-medium text-fg'>You don&apos;t have any projects yet</h2>
+				<p class='mx-auto mt-2 max-w-md'>Create a project, then upload builds from GitHub Actions or the API. They show up on Blob Builds straight away.</p>
+				<ButtonLink href='/panel/new' style='primary' className='mt-6'>Create your first project</ButtonLink>
+			</div>
+			: <ul class='divide-y divide-line rounded-xl border border-line bg-surface'>
+				{projects.map((project) => (
+					<li class='flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between'>
+						<div class='min-w-0'>
+							<a href={`/panel/project/${encodeURIComponent(project.name)}`} class='font-medium text-fg hover:text-slime'>{project.name}</a>
+							<div class='mt-1 flex flex-wrap items-center gap-2 text-sm'>
+								{(project.releaseChannels ?? []).map((channel) => (
+									<Badge tone={channel === project.defaultReleaseChannel?.name ? 'channel' : 'neutral'}>{channel}</Badge>
+								))}
+							</div>
+						</div>
+						<div class='flex gap-2'>
+							<ButtonLink href={`/project/${encodeURIComponent(project.name)}`} style='ghost' size='sm'>Public page</ButtonLink>
+							<ButtonLink href={`/panel/project/${encodeURIComponent(project.name)}`} size='sm'>Manage</ButtonLink>
+						</div>
+					</li>
+				))}
+			</ul>}
 	</main>
 </Layout>

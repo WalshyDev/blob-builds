@@ -1,32 +1,107 @@
 ---
-import ProjectAnalyticsChart from '~/components/charts/ProjectAnalyticsChart';
-import { H1 } from '~/components/html/Headings';
+import { ArrowTopRightOnSquareIcon } from '@heroicons/react/20/solid';
 import Layout from '~/layouts/Layout.astro';
-import type { TimeWindow } from '@/types/general';
+import { getProject, getProjectReleaseChannels, getProjectSettings } from '~/api/api';
+import ProjectAnalyticsChart from '~/components/charts/ProjectAnalyticsChart';
+import ButtonLink from '~/components/html/ButtonLink';
+import ProjectDetailsForm from '~/components/panel/ProjectDetailsForm';
+import ProjectSettingsForm from '~/components/panel/ProjectSettingsForm';
+import ReleaseChannelManager from '~/components/panel/ReleaseChannelManager';
+import UploadInstructions from '~/components/panel/UploadInstructions';
+import Section from '~/components/ui/Section';
 
-const { projectName } = Astro.params;
+const projectName = Astro.params.projectName ?? '';
 
-const defaultTimeWindow: TimeWindow = '7d';
+// Settings are owner only, so this also checks the signed in user owns the project
+const [projectRes, settingsRes, channelsRes] = await Promise.all([
+	getProject(Astro, projectName),
+	getProjectSettings(Astro, projectName),
+	getProjectReleaseChannels(Astro, projectName),
+]);
 
-if (projectName === undefined) {
-	throw new Error('projectName is required');
+const ownsProject = projectRes.success && settingsRes.success;
+if (!ownsProject) {
+	Astro.response.status = 404;
 }
+
+const project = projectRes.success ? projectRes.data : null;
+const settings = settingsRes.success ? settingsRes.data : null;
+const releaseChannels = channelsRes.success ? channelsRes.data : [];
+
+const sections = [
+	{ id: 'downloads', name: 'Downloads' },
+	{ id: 'details', name: 'Details' },
+	{ id: 'release-channels', name: 'Release channels' },
+	{ id: 'upload', name: 'Upload builds' },
+	{ id: 'settings', name: 'Settings' },
+];
 ---
 
-<Layout>
-	<main class='w-4/5 m-auto'>
-		<H1>{projectName}</H1>
+<Layout title={project ? `Manage ${project.name}` : 'Project not found'}>
+	<main>
+		{!ownsProject || project === null || settings === null
+			? <div class='mx-auto max-w-md py-16 text-center'>
+				<h1 class='text-2xl font-semibold text-fg'>Project not found</h1>
+				<p class='mt-2'>You don&apos;t own a project called &ldquo;{projectName}&rdquo;.</p>
+				<a href='/panel' class='mt-6 inline-block text-slime hover:underline'>Back to your projects</a>
+			</div>
+			: <>
+				<header class='mb-8 flex flex-wrap items-end justify-between gap-4'>
+					<div>
+						<a href='/panel' class='text-sm text-muted hover:text-fg'>Your projects</a>
+						<h1 class='mt-2 break-words text-3xl font-semibold tracking-tight text-fg'>{project.name}</h1>
+					</div>
+					<ButtonLink href={`/project/${encodeURIComponent(project.name)}`}>
+						Public page
+						<ArrowTopRightOnSquareIcon className='h-4 w-4' aria-hidden='true' />
+					</ButtonLink>
+				</header>
 
-		<p class='mb-4'>
-			This is still a work in progress but you will soon be able to manage all your projects, release channels and builds here.
-		</p>
+				<div class='grid gap-8 lg:grid-cols-[11rem_1fr]'>
+					<nav aria-label='Sections' class='hidden lg:block'>
+						<ul class='sticky top-6 space-y-1 text-sm'>
+							{sections.map((section) => (
+								<li><a href={`#${section.id}`} class='block rounded-lg px-3 py-2 text-muted hover:bg-raised hover:text-fg'>{section.name}</a></li>
+							))}
+						</ul>
+					</nav>
 
-		<ProjectAnalyticsChart
-			width={1000}
-			height={600}
-			projectName={projectName}
-			defaultTimeWindow={defaultTimeWindow}
-			client:only="react"
-		/>
+					<div class='min-w-0 space-y-6'>
+						<Section id='downloads' title='Downloads'>
+							<ProjectAnalyticsChart projectName={project.name} defaultTimeWindow='7d' client:only='react' />
+						</Section>
+
+						<Section id='details' title='Details' description='Shown on your public project page.'>
+							<ProjectDetailsForm project={project} client:load />
+						</Section>
+
+						<Section
+							id='release-channels'
+							title='Release channels'
+							description='Each channel has its own builds and download link. The default channel is shown first on your project page.'
+						>
+							<ReleaseChannelManager
+								projectName={project.name}
+								releaseChannels={releaseChannels}
+								defaultReleaseChannel={project.defaultReleaseChannel?.name ?? null}
+								client:load
+							/>
+						</Section>
+
+						<Section id='upload' title='Upload builds' description='Upload a build every time you push with the Blob Builds GitHub Action.'>
+							<UploadInstructions
+								projectName={project.name}
+								releaseChannels={releaseChannels.map((channel) => channel.name)}
+								defaultChannel={project.defaultReleaseChannel?.name}
+								client:load
+							/>
+						</Section>
+
+						<Section id='settings' title='Settings'>
+							<ProjectSettingsForm projectName={project.name} settings={settings} client:load />
+						</Section>
+					</div>
+				</div>
+			</>}
 	</main>
 </Layout>

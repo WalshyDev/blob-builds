@@ -1,93 +1,80 @@
 import moment from 'moment';
 import { useEffect, useState } from 'react';
-import { Legend, BarChart, Tooltip, XAxis, YAxis, Bar, type TooltipProps } from 'recharts';
-import { type ApiResponse, type DownloadAnalyticsDataPoint } from '~/api/api';
+import { BarChart, Bar, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts';
+import { type ApiResponse, type DownloadAnalyticsDataPoint, type ProjectAnalyticsResponse } from '~/api/api';
 import TimePicker from '~/components/charts/TimePicker';
 import type { TimeWindow } from '@/types/general';
 import type { NameType, ValueType } from 'recharts/types/component/DefaultTooltipContent';
 
 interface Props {
-	height?: number;
-	width?: number;
-
 	projectName: string;
 	defaultTimeWindow: TimeWindow;
 }
 
-interface ProjectAnalyticsResponse {
-	meta: { name: string, type: string }[];
-	data: DownloadAnalyticsDataPoint[];
-}
+const SLIME = '#6FD49B';
+const MUTED = '#9AA2BF';
+const LINE = '#323a56';
 
-export default function ProjectAnalyticsChart({ height, width, projectName, defaultTimeWindow }: Props) {
-	const [data, setData] = useState<ChartData[]>([]);
+export default function ProjectAnalyticsChart({ projectName, defaultTimeWindow }: Props) {
+	const [data, setData] = useState<ChartData[] | null>(null);
+	const [failed, setFailed] = useState(false);
 	const [timeWindow, setTimeWindow] = useState(defaultTimeWindow);
 
 	useEffect(() => {
-		let analytics: DownloadAnalyticsDataPoint[] = [];
-		fetch(`/api/projects/${projectName}/analytics?timeWindow=${timeWindow}`)
+		fetch(`/api/projects/${encodeURIComponent(projectName)}/analytics?timeWindow=${timeWindow}`)
 			.then((res) => res.json() as Promise<ApiResponse<ProjectAnalyticsResponse>>)
 			.then((res) => {
-				if (res.success && res.data) {
-					analytics = res.data.data;
-				}
-
-				setData(convertToChartData(timeWindow, analytics));
-			});
+				setFailed(!res.success);
+				setData(convertToChartData(timeWindow, res.success && res.data ? res.data.data : []));
+			})
+			.catch(() => setFailed(true));
 	}, [timeWindow]);
+
+	const total = data?.reduce((sum, point) => sum + point.value, 0) ?? 0;
+	const totalLabel = failed ? '–' : data === null ? '…' : total.toLocaleString();
 
 	return (
 		<div>
-			<TimePicker defaultTimeWindow={defaultTimeWindow} timeWindow={timeWindow} setTimeWindow={setTimeWindow} />
+			<div className='mb-4 flex flex-wrap items-end justify-between gap-4'>
+				<p>
+					<span className='text-3xl font-semibold text-fg'>{totalLabel}</span>
+					<span className='ml-2 text-sm'>downloads in the last {timeWindow === '7d' ? '7' : '30'} days</span>
+				</p>
+				<TimePicker timeWindow={timeWindow} setTimeWindow={setTimeWindow} />
+			</div>
 
-			<BarChart
-				height={height}
-				width={width}
-				data={data}
-				margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
-				className='m-auto'
-			>
-				<XAxis
-					dataKey='timestamp'
-					name='Time'
-					domain={['auto', 'auto']}
-					tickCount={data.length}
-					tickFormatter={time}
-				/>
-				<YAxis dataKey='value' minTickGap={1} />
-				<Tooltip
-					content={
-						({ active, payload }: TooltipProps<ValueType, NameType>) => {
-							if (active && payload && payload.length === 1) {
+			{failed && <p className='mb-2 text-sm text-danger'>Download stats could not be loaded. Try again in a minute.</p>}
+
+			<div className='h-64'>
+				<ResponsiveContainer width='100%' height='100%'>
+					<BarChart data={data ?? []} margin={{ top: 4, right: 0, left: -16, bottom: 0 }}>
+						<CartesianGrid vertical={false} stroke={LINE} />
+						<XAxis
+							dataKey='timestamp'
+							tickFormatter={shortDate}
+							stroke={MUTED}
+							tickLine={false}
+							axisLine={false}
+							fontSize={12}
+							minTickGap={16}
+						/>
+						<YAxis stroke={MUTED} tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} />
+						<Tooltip
+							cursor={{ fill: 'rgba(111, 212, 155, 0.08)' }}
+							content={({ active, payload }: TooltipProps<ValueType, NameType>) => {
+								if (!active || !payload || payload.length !== 1) return null;
+
 								const bar = payload[0] as { payload: { timestamp: number }, value: number };
-
-								return <>
-									{time(bar.payload.timestamp)}
-									<br />
-									Downloads: {bar.value}
-								</>;
-							}
-							return null;
-						}
-					}
-					wrapperStyle={{
-						zIndex: 999,
-						color: 'black',
-						fill: '#fff',
-						backgroundColor: '#fff',
-						opacity: 0.5,
-						borderRadius: '5px',
-						padding: '5px',
-					}}
-					cursor={false}
-				/>
-				<Legend />
-				<Bar
-					name='Downloads'
-					dataKey='value'
-					fill='#82ca9d'
-				/>
-			</BarChart>
+								return <div className='rounded-lg border border-line bg-raised px-3 py-2 text-sm shadow-lg'>
+									<p className='text-muted'>{longDate(bar.payload.timestamp)}</p>
+									<p className='font-medium text-fg'>{bar.value.toLocaleString()} downloads</p>
+								</div>;
+							}}
+						/>
+						<Bar dataKey='value' name='Downloads' fill={SLIME} radius={[4, 4, 0, 0]} maxBarSize={40} />
+					</BarChart>
+				</ResponsiveContainer>
+			</div>
 		</div>
 	);
 }
@@ -100,7 +87,7 @@ type ChartData = {
 function convertToChartData(timeWindow: TimeWindow, data: DownloadAnalyticsDataPoint[]): ChartData[] {
 	const mapped = data.map((point) => ({
 		timestamp: point.ts * 1000,
-		value: parseInt(point.downloads),
+		value: point.downloads,
 	}));
 
 	// TODO: Ideally move this server side
@@ -127,6 +114,10 @@ function convertToChartData(timeWindow: TimeWindow, data: DownloadAnalyticsDataP
 	return mapped;
 }
 
-function time(timestamp: number) {
-	return moment(timestamp).format('DD MMMM');
+function shortDate(timestamp: number) {
+	return moment(timestamp).format('D MMM');
+}
+
+function longDate(timestamp: number) {
+	return moment(timestamp).format('dddd D MMMM');
 }

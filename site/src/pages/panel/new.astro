@@ -1,0 +1,13 @@
+---
+import Layout from '~/layouts/Layout.astro';
+import NewProjectForm from '~/components/panel/NewProjectForm';
+---
+
+<Layout title='New project'>
+	<main class='mx-auto max-w-3xl'>
+		<a href='/panel' class='text-sm text-muted hover:text-fg'>Your projects</a>
+		<h1 class='mb-8 mt-2 text-3xl font-semibold tracking-tight text-fg'>New project</h1>
+
+		<NewProjectForm client:load />
+	</main>
+</Layout>

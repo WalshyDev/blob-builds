@@ -8,7 +8,7 @@ export function getProjects(ctx: AstroCtx) {
 }
 
 export function getProject(ctx: AstroCtx, projectName: string) {
-	return _fetch<ProjectResponse>(ctx, `/projects/${projectName}`);
+	return _fetch<ProjectResponse>(ctx, `/projects/${encodeURIComponent(projectName)}`);
 }
 
 export interface ProjectBuilds {
@@ -45,18 +45,26 @@ export function getUser(ctx: AstroCtx) {
 	return _fetch<UserResponse>(ctx, '/users/@me', ctx.request);
 }
 
+export function getUserProjects(ctx: AstroCtx) {
+	return _fetch<ProjectResponse[]>(ctx, '/users/@me/projects', ctx.request);
+}
+
+export function getProjectReleaseChannels(ctx: AstroCtx, projectName: string) {
+	return _fetch<ReleaseChannelDetails[]>(ctx, `/projects/${encodeURIComponent(projectName)}/release-channels`);
+}
+
+export function getProjectSettings(ctx: AstroCtx, projectName: string) {
+	return _fetch<ProjectSettings>(ctx, `/projects/${encodeURIComponent(projectName)}/settings`, ctx.request);
+}
+
 export interface DownloadAnalyticsDataPoint {
 	ts: number;
-	downloads: string;
+	downloads: number;
 }
 
-interface ProjectAnalyticsResponse {
-	meta: { name: string, type: string }[];
+export interface ProjectAnalyticsResponse {
 	data: DownloadAnalyticsDataPoint[];
-}
-
-export function getProjectAnalytics(ctx: AstroCtx, projectName: string) {
-	return _fetch<ProjectAnalyticsResponse>(ctx, `/projects/${projectName}/analytics`, ctx.request);
+	rows: number;
 }
 
 export function _fetch<T = unknown>(

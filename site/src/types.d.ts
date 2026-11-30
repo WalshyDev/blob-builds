@@ -33,6 +33,17 @@ interface ReleaseChannel {
 	dependencies: string[];
 }
 
+interface ReleaseChannelDetails {
+	name: string;
+	supportedVersions: string;
+	dependencies: string[];
+	fileNaming: string;
+}
+
+interface ProjectSettings {
+	overwritePluginYml: boolean;
+}
+
 interface BuildResponse {
 	projectName?: string;
 	releaseChannel?: string;
