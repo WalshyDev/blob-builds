@@ -1,30 +1,28 @@
 ---
 import Layout from '~/layouts/Layout.astro';
-
-import Button from '~/components/html/Button';
 import { isLoggedIn } from '~/auth/auth';
-import { H2 } from '~/components/html/Headings';
+import ButtonLink from '~/components/html/ButtonLink';
+import GitHub from '~/components/icons/GitHub';
+import Logo from '~/components/icons/Logo';
 
 if (await isLoggedIn(Astro)) {
-	Astro.redirect('/panel/');
+	return Astro.redirect('/panel');
 }
 ---
 
-<Layout>
-	<main>
-		<H2 className="text-center text-primary">Login to Blob Builds</H2>
-		<p class="text-center">
-			Login to Blob Builds to manage your builds, projects and more.
-		</p>
+<Layout title='Log in' description='Log in to Blob Builds to manage your projects and builds.'>
+	<main class='flex justify-center py-12 sm:py-20'>
+		<div class='w-full max-w-sm rounded-xl border border-line bg-surface p-8 text-center'>
+			<Logo className='mx-auto h-10 w-10 text-slime' />
+			<h1 class='mt-4 text-2xl font-semibold tracking-tight text-fg'>Log in to Blob Builds</h1>
+			<p class='mt-2 text-sm'>Manage your projects, release channels and API token.</p>
 
-		<hr class="w-4/5 my-4 mx-auto border-gray-500" />
+			<ButtonLink href='/api/auth/oauth/github/initiate' style='primary' size='lg' className='mt-6 w-full justify-center'>
+				<GitHub className='h-5 w-5 fill-current' />
+				Continue with GitHub
+			</ButtonLink>
 
-		<div class="text-center text-xl">
-			<a href="/api/auth/oauth/github/initiate">
-				<Button style='primary'>
-					Login with GitHub
-				</Button>
-			</a>
+			<p class='mt-4 text-xs'>New here? Logging in creates your account.</p>
 		</div>
 	</main>
 </Layout>
