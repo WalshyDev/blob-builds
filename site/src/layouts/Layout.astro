@@ -4,8 +4,8 @@ import { isLoggedIn } from '~/auth/auth';
 import Navbar from '~/components/Navbar';
 
 interface Props {
-	title?: string;
-	description?: string;
+	title?: string | undefined;
+	description?: string | undefined;
 }
 
 const { title, description } = Astro.props;

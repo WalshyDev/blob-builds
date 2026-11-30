@@ -5,18 +5,23 @@ import BuildCard from '~/components/projects/builds/BuildCard';
 interface Props {
 	project: ProjectResponse;
 	builds: BuildResponse[];
-	releaseChannel?: string;
+	latestBuildId?: number | undefined;
 	pagination?: Pagination | undefined;
 }
 
-const { project, builds, pagination } = Astro.props;
+const { project, builds, latestBuildId, pagination } = Astro.props;
 ---
 
-<div>
-	{builds.map((build) => <BuildCard project={project} build={build} />)}
-</div>
+{builds.length === 0
+	? <div class='mt-6 rounded-xl border border-dashed border-line px-6 py-12 text-center'>
+		<p class='text-fg'>No builds yet</p>
+		<p class='mt-1 text-sm'>Builds appear here as soon as they are uploaded.</p>
+	</div>
+	: <ul class='mt-6 divide-y divide-line rounded-xl border border-line bg-surface'>
+		{builds.map((build) => <BuildCard project={project} build={build} latest={build.buildId === latestBuildId} />)}
+	</ul>}
 
-{ pagination && <Pagination
+{pagination && <Pagination
 	currentPage={pagination.page}
-	totalPages={Math.ceil(pagination.total / pagination.perPage)} // 16 / 100 = 0.16 = 1 -- 116 / 100 = 1.16 = 2
+	totalPages={Math.ceil(pagination.total / pagination.perPage)}
 />}

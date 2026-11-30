@@ -1,72 +1,58 @@
 ---
 import Layout from '~/layouts/Layout.astro';
 import ReleaseChannels from '~/components/projects/ReleaseChannels';
-import Project from '~/components/projects/Project';
+import ProjectHeader from '~/components/projects/ProjectHeader';
+import LatestBuild from '~/components/projects/LatestBuild';
 import BuildList from '~/components/projects/builds/BuildList.astro';
-import { getProject, getProjectBuilds, type ProjectBuilds } from '~/api/api';
+import type { ProjectPageData } from '~/components/projects/loadProjectPage';
 
-import "highlight.js/styles/atom-one-dark.css";
+import 'highlight.js/styles/atom-one-dark.css';
 
-const url = new URL(Astro.request.url);
+type Props = ProjectPageData;
 
-let { projectName, releaseChannel } = Astro.props as { projectName: string; releaseChannel?: string };
-
-let page = 1;
-if (url.searchParams.has('page')) {
-	page = parseInt(url.searchParams.get('page') ?? '1');
-}
-
-let project: ProjectResponse | null;
-
-const res = await getProject(Astro, projectName);
-if (res.success) {
-	project = res.data;
-} else {
-	console.error(`Failed to fetch project: ${res.error}`);
-	project = null;
-}
-console.log(project);
-
-if (releaseChannel === undefined) {
-	if (project?.defaultReleaseChannel !== undefined && project?.defaultReleaseChannel !== null) {
-		releaseChannel = project.defaultReleaseChannel.name;
-	} else {
-		// Worst case, fall back to Dev
-		releaseChannel = 'Dev';
-	}
-}
-
-let builds: ProjectBuilds = {};
-let pagination: Pagination | undefined;
-if (project !== null) {
-	const buildsRes = await getProjectBuilds(Astro, project.name, releaseChannel, page);
-	if (buildsRes.success && buildsRes.data !== null) {
-		builds = buildsRes.data;
-		if (buildsRes.pagination !== undefined) {
-			pagination = buildsRes.pagination;
-		}
-	}
-}
-
-const releaseChannels = project?.releaseChannels;
-const buildsForChannel = builds[releaseChannel] ?? [];
-
-console.log('releaseChannels', releaseChannels);
+const {
+	projectName,
+	project,
+	releaseChannel,
+	defaultReleaseChannel,
+	channelExists,
+	builds,
+	pagination,
+	latestBuild,
+} = Astro.props;
 ---
 
-<Layout>
-	<main class='w-4/5 m-auto'>
-		{!res.success || project === null ? <h2>Project not found</h2> :
-			<Project project={project} />
+<Layout title={project?.name ?? 'Project not found'} description={project?.description}>
+	<main>
+		{project === null
+			? <div class='mx-auto max-w-md py-16 text-center'>
+				<h1 class='text-2xl font-semibold text-fg'>Project not found</h1>
+				<p class='mt-2'>There is no project called &ldquo;{projectName}&rdquo;. It may have been renamed.</p>
+				<a href='/' class='mt-6 inline-block text-slime hover:underline'>Browse all projects</a>
+			</div>
+			: <>
+				<div class='grid gap-8 lg:grid-cols-[1fr_20rem] lg:items-start'>
+					<ProjectHeader project={project} />
+					{channelExists && <LatestBuild project={project} releaseChannel={releaseChannel} build={latestBuild} />}
+				</div>
 
-			<ReleaseChannels
-				project={project}
-				selected={releaseChannel}
-				defaultReleaseChannel={project.defaultReleaseChannel?.name ?? 'Dev'}
-				releaseChannels={releaseChannels ?? []}
-			/>
+				<section class='mt-12' aria-labelledby='builds-heading'>
+					<h2 id='builds-heading' class='mb-4 text-xl font-semibold text-fg'>Builds</h2>
 
-			<BuildList project={project} builds={buildsForChannel} releaseChannel={releaseChannel} pagination={pagination} />
-		}
+					<ReleaseChannels
+						project={project}
+						selected={releaseChannel}
+						defaultReleaseChannel={defaultReleaseChannel}
+						releaseChannels={project.releaseChannels ?? []}
+					/>
+
+					{channelExists
+						? <BuildList project={project} builds={builds} latestBuildId={latestBuild?.buildId} pagination={pagination} />
+						: <p class='mt-6'>
+							{project.name} has no release channel called &ldquo;{releaseChannel}&rdquo;.
+							<a href={`/project/${encodeURIComponent(project.name)}`} class='text-slime hover:underline'>See the default channel</a>
+						</p>}
+				</section>
+			</>}
 	</main>
 </Layout>

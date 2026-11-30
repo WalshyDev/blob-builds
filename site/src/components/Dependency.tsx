@@ -1,18 +1,14 @@
-import HighlightedSpan from '~/components/html/HighlightedSpan';
-import Link from '~/components/html/Link';
 import { DEPENDENCIES } from '~/constants/dependencies';
 
-export default function Depedency({ name }: { name: string }) {
-	const dep = DEPENDENCIES[name.toLowerCase()];
+export default function Dependency({ name }: { name: string }) {
+	const dependency = DEPENDENCIES[name.toLowerCase()];
 
-	return <span className='block pl-2'>
-		{dep !== undefined
-			? <>
-				{dep.icon} <Link href={dep.link}>
-					{name}
-				</Link>
-			</>
-			: <HighlightedSpan>{name}</HighlightedSpan>
-		}
-	</span>;
+	if (dependency === undefined) {
+		return <span className='text-fg'>{name}</span>;
+	}
+
+	return <a href={dependency.link} className='inline-flex items-center gap-1.5 text-fg hover:text-slime'>
+		{dependency.icon}
+		{name}
+	</a>;
 }

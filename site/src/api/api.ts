@@ -34,6 +34,13 @@ export function getProjectBuilds(
 	return _fetch<ProjectBuilds>(ctx, `/builds/${projectName}/${releaseChannel}?page=${page}&per_page=${perPage}`);
 }
 
+export function getLatestBuild(ctx: AstroCtx, projectName: string, releaseChannel: string) {
+	return _fetch<BuildResponse>(
+		ctx,
+		`/builds/${encodeURIComponent(projectName)}/${encodeURIComponent(releaseChannel)}/latest`,
+	);
+}
+
 export function getUser(ctx: AstroCtx) {
 	return _fetch<UserResponse>(ctx, '/users/@me', ctx.request);
 }

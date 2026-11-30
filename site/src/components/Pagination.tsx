@@ -1,6 +1,4 @@
-import clsx from 'clsx';
-import Link from '~/components/html/Link';
-import type { PropsWithChildren } from 'react';
+import ButtonLink from '~/components/html/ButtonLink';
 
 interface Props {
 	currentPage: number;
@@ -8,33 +6,19 @@ interface Props {
 }
 
 export function Pagination({ currentPage, totalPages }: Props) {
+	if (totalPages <= 1) return null;
+
 	return (
-		<div className='my-4 table mx-auto space-x-4'>
+		<nav aria-label='Pagination' className='mt-6 flex items-center justify-between gap-4'>
+			<div className='w-28'>
+				{currentPage > 1 && <ButtonLink href={`?page=${currentPage - 1}`} rel='prev'>Newer builds</ButtonLink>}
+			</div>
 
-			{currentPage > 1 && <Block>
-				<Link href={`?page=${currentPage - 1}`}>
-					Previous page
-				</Link>
-			</Block>}
+			<p className='text-sm'>Page {currentPage} of {totalPages}</p>
 
-			<Block>
-				{currentPage}
-			</Block>
-
-			{currentPage < totalPages && <Block>
-				<Link href={`?page=${currentPage + 1}`}>
-					Next page
-				</Link>
-			</Block>}
-		</div>
+			<div className='flex w-28 justify-end'>
+				{currentPage < totalPages && <ButtonLink href={`?page=${currentPage + 1}`} rel='next'>Older builds</ButtonLink>}
+			</div>
+		</nav>
 	);
-}
-
-function Block({ children }: PropsWithChildren) {
-	return <span className={clsx(
-		'w-4 p-2 bg-zinc-800 text-center',
-		'border rounded border-zinc-600',
-	)}>
-		{children}
-	</span>;
 }

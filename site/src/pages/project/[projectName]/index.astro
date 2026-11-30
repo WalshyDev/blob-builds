@@ -1,7 +1,8 @@
 ---
 import ProjectPage from '~/components/projects/ProjectPage.astro';
+import { loadProjectPage } from '~/components/projects/loadProjectPage';
 
-const { projectName } = Astro.params;
+const data = await loadProjectPage(Astro, Astro.params.projectName ?? '');
 ---
 
-<ProjectPage projectName={projectName} />
+<ProjectPage {...data} />

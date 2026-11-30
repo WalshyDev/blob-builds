@@ -1,7 +1,8 @@
 ---
 import ProjectPage from '~/components/projects/ProjectPage.astro';
+import { loadProjectPage } from '~/components/projects/loadProjectPage';
 
-const { projectName, releaseChannel } = Astro.params;
+const data = await loadProjectPage(Astro, Astro.params.projectName ?? '', Astro.params.releaseChannel);
 ---
 
-<ProjectPage projectName={projectName} releaseChannel={releaseChannel} />
+<ProjectPage {...data} />
