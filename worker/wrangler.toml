@@ -5,6 +5,19 @@ compatibility_date = "2023-11-21"
 compatibility_flags = ["nodejs_compat"]
 logpush = true
 
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+
+[observability.traces]
+enabled = true
+
+[observability.issues]
+enabled = true
+
 [env.production]
 routes = [
 	{ pattern = "blob.build/api/*", zone_name = "blob.build" },

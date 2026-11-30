@@ -35,7 +35,8 @@
 		"typescript": "5.3.3"
 	},
 	"devDependencies": {
-		"http-proxy-middleware": "3.0.0"
+		"http-proxy-middleware": "3.0.0",
+		"wrangler": "4.169.1"
 	},
 	"overrides": {
 		"@types/node": "20.8.3"

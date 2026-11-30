@@ -6,14 +6,14 @@
 	"type": "module",
 	"scripts": {
 		"#comment": "-- Dev --",
-		"build": "wrangler build --env dev",
+		"build": "wrangler deploy --dry-run --env dev --outdir dist",
 		"dev": "wrangler dev --env dev --show-interactive-dev-session false",
 		"test:old": "rm -rf .wrangler/state/unit-test && npm run migrate:test && vitest",
 		"test": "vitest",
 		"test:coverage": "vitest --run --coverage",
 		"#comment2": "-- Deploy --",
 		"deploy:dev": "wrangler deploy --env dev",
-		"deploy:prod": "wrangler versions upload --experimental-versions --env production",
+		"deploy:prod": "wrangler versions upload --env production",
 		"deploy:prod:breakglass": "wrangler deploy --env production",
 		"#comment3": "-- Migrations --",
 		"migrate:generate": "drizzle-kit generate:sqlite --out=migrations --schema=./src/store/schema.ts",
@@ -36,7 +36,7 @@
 	},
 	"devDependencies": {
 		"@cloudflare/vitest-pool-workers": "0.1.19",
-		"@cloudflare/workers-types": "4.20240405.0",
+		"@cloudflare/workers-types": "5.20261129.1",
 		"@types/node": "20.8.3",
 		"@vitest/coverage-istanbul": "1.3.0",
 		"drizzle-kit": "0.20.13",
@@ -44,7 +44,7 @@
 		"vite-tsconfig-paths": "4.2.1",
 		"vitest": "1.3.0",
 		"worker": "0.4.0",
-		"wrangler": "3.50.0"
+		"wrangler": "4.169.1"
 	},
 	"overrides": {
 		"@types/node": "20.8.3"
