@@ -3,8 +3,7 @@ interface Env {
 		fetch(input: RequestInfo, init?: RequestInit): Promise<Response>;
 	};
 
-	CF_PAGES_URL?: string;
-	CF_PAGES_BRANCH?: string;
+	DOCS_HOSTNAME: string;
 }
 
 interface Pagination {

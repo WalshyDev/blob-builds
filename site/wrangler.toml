@@ -1,23 +1,56 @@
-name = "blob-builds-v2"
+name = "blob-builds-site"
+main = "dist/_worker.js/index.js"
+account_id = "4e599df4216133509abaac54b109a647"
 compatibility_date = "2024-01-24"
 compatibility_flags = []
-pages_build_output_dir = "dist"
+workers_dev = true
 
-# Up here for Astro, getPlatformProxy doesn't support environments yet
-# https://github.com/cloudflare/workers-sdk/pull/5604
+# Astro's build output, `_worker.js` and `_routes.json` are excluded via public/.assetsignore
+[assets]
+directory = "dist"
+binding = "ASSETS"
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+
+[observability.traces]
+enabled = true
+
+[observability.issues]
+enabled = true
+
+# Top-level bindings are used by Astro's dev server (getPlatformProxy) so point them at dev
+[vars]
+DOCS_HOSTNAME = "blob-builds-docs.pages.dev"
+
 [[services]]
 binding = "API"
 service = "blob-builds-api-dev"
-environment = "production"
+
+[env.dev]
+routes = [
+	{ pattern = "staging.blob.build/*", zone_name = "blob.build" },
+]
+
+[env.dev.vars]
+DOCS_HOSTNAME = "blob-builds-docs.pages.dev"
+
+[[env.dev.services]]
+binding = "API"
+service = "blob-builds-api-dev"
 
 [env.production]
+routes = [
+	{ pattern = "blob.build/*", zone_name = "blob.build" },
+]
+
+[env.production.vars]
+DOCS_HOSTNAME = "blob-builds-docs.pages.dev"
+
 [[env.production.services]]
 binding = "API"
 service = "blob-builds-api-production"
-environment = "production"
-
-[env.preview]
-[[env.preview.services]]
-binding = "API"
-service = "blob-builds-api-dev"
-environment = "production"
