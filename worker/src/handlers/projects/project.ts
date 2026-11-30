@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { fetchProjectAnalytics } from '~/analytics/project';
 import { success } from '~/api/api';
 import * as errors from '~/api/errors';
-import { toProjectResponse } from '~/api/response';
+import { toProjectResponse, toReleaseChannelResponse } from '~/api/response';
 import ProjectSettingStore from '~/store/ProjectSettingStore';
 import ProjectStore from '~/store/ProjectStore';
 import ReleaseChannelStore from '~/store/ReleaseChannelStore';
@@ -42,7 +42,7 @@ export async function getProject(ctx: Context) {
 	return success('Success', toProjectResponse(project, releaseChannel));
 }
 
-export const patchProjectSchema: z.ZodType<Partial<Omit<Project, 'userId' | 'projectId'>>> = z.object({
+export const patchProjectSchema = z.object({
 	name: z.string()
 		.min(3, 'name needs to be at least 3 characters')
 		.max(64, 'name needs to be at most 64 characters')
@@ -52,15 +52,23 @@ export const patchProjectSchema: z.ZodType<Partial<Omit<Project, 'userId' | 'pro
 		.min(6, 'description needs to be at least 6 characters')
 		.max(2000, 'description needs to be at most 2000 characters')
 		.optional(),
+	// null clears the link
 	repoLink: z.string()
 		.url()
 		.regex(
 			/^https:\/\/(github|gitlab).com\/[a-zA-Z0-9_-]{1,64}\/[a-zA-Z0-9_-]{1,64}$/,
 			'repoLink needs to be a valid GitHub or GitLab repository link',
 		)
+		.nullable()
 		.optional(),
 	wikiLink: z.string()
 		.url('wikiLink needs to be a valid URL')
+		.nullable()
+		.optional(),
+	// Name of the release channel to make the default
+	defaultReleaseChannel: z.string()
+		.min(1, 'defaultReleaseChannel needs to be at least 1 character')
+		.max(64, 'defaultReleaseChannel needs to be at most 64 characters')
 		.optional(),
 });
 
@@ -81,8 +89,31 @@ export async function patchProject(ctx: Ctx, body: PatchProjectBody) {
 		return errors.ProjectNotFound.toResponse(ctx);
 	}
 
+	const { defaultReleaseChannel: defaultReleaseChannelName, ...projectUpdate } = body;
+
+	// Project names are unique across all users
+	if (projectUpdate.name !== undefined) {
+		const existingProject = await ProjectStore.getProjectByName(projectUpdate.name);
+		if (existingProject !== undefined && existingProject.projectId !== project.projectId) {
+			return errors.ProjectAlreadyExists.toResponse(ctx);
+		}
+	}
+
+	let defaultReleaseChannel: number | undefined;
+	if (defaultReleaseChannelName !== undefined) {
+		const releaseChannel = await ReleaseChannelStore.getReleaseChannel(defaultReleaseChannelName, project.projectId);
+		if (releaseChannel === undefined) {
+			return errors.ReleaseChannelNotFound.toResponse(ctx);
+		}
+
+		defaultReleaseChannel = releaseChannel.releaseChannelId;
+	}
+
 	// Update project
-	const updatedProject = await ProjectStore.updateProject(project.projectId, body);
+	const updatedProject = await ProjectStore.updateProject(project.projectId, {
+		...projectUpdate,
+		defaultReleaseChannel,
+	});
 
 	return success('Project updated!', updatedProject);
 }
@@ -161,6 +192,7 @@ export async function postNewProject(ctx: Ctx, body: NewProjectBody) {
 		name: body.name,
 		description: body.description,
 		repoLink: body.repoLink,
+		wikiLink: body.wikiLink,
 	});
 	if (project === undefined) {
 		return errors.InternalError.toResponse(ctx);
@@ -187,6 +219,35 @@ export async function postNewProject(ctx: Ctx, body: NewProjectBody) {
 		project,
 		release_channels: channels,
 	});
+}
+
+// GET /api/projects/:projectName/release-channels
+export async function getProjectReleaseChannels(ctx: Ctx) {
+	const projectName = ctx.req.param('projectName');
+
+	const project = await ProjectStore.getProjectByName(projectName);
+	if (project === undefined) {
+		return errors.ProjectNotFound.toResponse(ctx);
+	}
+
+	const releaseChannels = await ReleaseChannelStore.getReleaseChannelsForProject(project.projectId);
+
+	return success('Success', releaseChannels.map(toReleaseChannelResponse));
+}
+
+// GET /api/projects/:projectName/settings
+export async function getProjectSettings(ctx: Ctx) {
+	const userId = ctx.get('userId');
+	const projectName = ctx.req.param('projectName');
+
+	const project = await ProjectStore.getProjectByNameAndUser(projectName, userId);
+	if (project === undefined) {
+		return errors.ProjectNotFound.toResponse(ctx);
+	}
+
+	const settings = await ProjectSettingStore.getSettings(project.projectId);
+
+	return success('Success', settings);
 }
 
 export const projectSettingsSchema = z.object({

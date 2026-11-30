@@ -25,9 +25,11 @@ import {
 	getProjectAnalytics,
 	postReleaseChannel,
 	postProjectReleaseChannelSchema,
+	getProjectReleaseChannels,
+	getProjectSettings,
 } from '~/handlers/projects/project';
 import { postSearch, searchSchema } from '~/handlers/search/search';
-import { getUser } from '~/handlers/users/user';
+import { getUser, getUserProjects } from '~/handlers/users/user';
 import { adminOnly } from '~/middleware/admin';
 import { auth } from '~/middleware/auth';
 import { Ctx } from '~/types/hono';
@@ -44,6 +46,11 @@ app.get(
 	'/api/users/@me',
 	auth,
 	getUser,
+);
+app.get(
+	'/api/users/@me/projects',
+	auth,
+	getUserProjects,
 );
 
 // Projects
@@ -76,6 +83,11 @@ app.post(
 	auth,
 	jsonValidator(newProjectSchema, postNewProject),
 );
+app.get(
+	'/api/projects/:projectName/settings',
+	auth,
+	getProjectSettings,
+);
 app.patch(
 	'/api/projects/:projectName/settings',
 	auth,
@@ -85,6 +97,10 @@ app.patch(
 	'/api/projects/:projectName/:releaseChannel',
 	auth,
 	jsonValidator(patchProjectReleaseChannelSchema, patchReleaseChannel),
+);
+app.get(
+	'/api/projects/:projectName/release-channels',
+	getProjectReleaseChannels,
 );
 app.post(
 	'/api/projects/:projectName/release-channels',

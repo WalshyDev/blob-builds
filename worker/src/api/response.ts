@@ -7,12 +7,7 @@ export function toProjectResponse(
 ): ProjectResponse {
 	let releaseChannelResponse: ReleaseChannelResponse | null = null;
 	if (releaseChannel !== undefined && releaseChannel !== null && typeof releaseChannel === 'object') {
-		releaseChannelResponse = {
-			name: releaseChannel.name,
-			supportedVersions: releaseChannel.supportedVersions,
-			dependencies: releaseChannel.dependencies,
-			fileNaming: releaseChannel.fileNaming,
-		};
+		releaseChannelResponse = toReleaseChannelResponse(releaseChannel);
 	}
 
 	return {
@@ -23,5 +18,14 @@ export function toProjectResponse(
 		wikiLink: proj.wikiLink,
 		releaseChannels: proj.releaseChannels,
 		defaultReleaseChannel: releaseChannelResponse,
+	};
+}
+
+export function toReleaseChannelResponse(releaseChannel: ReleaseChannel): ReleaseChannelResponse {
+	return {
+		name: releaseChannel.name,
+		supportedVersions: releaseChannel.supportedVersions,
+		dependencies: releaseChannel.dependencies,
+		fileNaming: releaseChannel.fileNaming,
 	};
 }

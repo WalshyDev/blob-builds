@@ -9,12 +9,15 @@ sidebar:
 
 ## Schema
 
+All fields are optional, only the fields sent are updated.
+
 ```json
 {
-	"name": string,
-	"description": string,
-	"repoLink": string?,
-	"wikiLink": string?,
+	"name": string?,
+	"description": string?,
+	"repoLink": string | null, // null removes the link
+	"wikiLink": string | null, // null removes the link
+	"defaultReleaseChannel": string? // Name of an existing release channel
 }
 ```
 

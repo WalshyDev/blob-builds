@@ -40,6 +40,10 @@ class _ProjectStore {
 		return this.selectProjectList();
 	}
 
+	getProjectsByUser(userId: number): Promise<ProjectListNew> {
+		return this.selectProjectList(eq(projects.userId, userId));
+	}
+
 	getProjectsWithSearchTerm(searchTerm: string): Promise<ProjectListNew> {
 		// Wrap the search term in % to make it a wildcard search
 		const wildcardSearchTerm = `%${searchTerm}%`;

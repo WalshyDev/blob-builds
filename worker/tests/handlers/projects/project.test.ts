@@ -11,6 +11,7 @@ import {
 import {
 	createAuth,
 	createProject,
+	createReleaseChannel,
 	createUser,
 	init,
 } from 'tests/testutils/seed';
@@ -18,7 +19,7 @@ import { describe, test, expect, beforeEach } from 'vitest';
 import * as errors from '~/api/errors';
 import { NewProjectResponse } from '~/handlers/projects/project';
 import ProjectSettingStore from '~/store/ProjectSettingStore';
-import { ProjectSettings, ReleaseChannel } from '~/store/schema';
+import { Project, ProjectSettings, ReleaseChannel } from '~/store/schema';
 
 describe('/api/projects', () => {
 	beforeEach(async () => {
@@ -1334,6 +1335,153 @@ describe('/api/projects', () => {
 				res.expectFailure();
 				res.expectError(errors.ProjectNotFound);
 			});
+		});
+	});
+
+	describe('GET /:projectName/release-channels', () => {
+		test('Can get all release channels for a project', async () => {
+			const user = await createUser(env);
+			const project = await createProject(env, user);
+			await createReleaseChannel(env, project, {
+				name: 'Stable',
+				supportedVersions: '1.20+',
+				dependencies: ['Slimefun'],
+				fileNaming: '$project-$version.jar',
+			});
+
+			const res = await TestRequest.new(`/api/projects/${project.name}/release-channels`).run();
+			res.expectStatus(200);
+			res.expectSuccessful();
+
+			const data = res.getData<ReleaseChannelResponse[]>();
+			expect(data).toEqual([
+				{ name: 'Dev', supportedVersions: 'Unknown', dependencies: [], fileNaming: '$project.jar' },
+				{ name: 'Stable', supportedVersions: '1.20+', dependencies: ['Slimefun'], fileNaming: '$project-$version.jar' },
+			]);
+		});
+
+		test('Project not found', async () => {
+			const res = await TestRequest.new('/api/projects/does-not-exist/release-channels').run();
+			res.expectStatus(404);
+			res.expectError(errors.ProjectNotFound);
+		});
+	});
+
+	describe('GET /:projectName/settings', () => {
+		test('Owner can get settings', async () => {
+			const user = await createUser(env);
+			const auth = await createAuth(user);
+			const project = await createProject(env, user);
+
+			const res = await TestRequest.new(`/api/projects/${project.name}/settings`)
+				.withAuth(auth, 'session')
+				.run();
+			res.expectStatus(200);
+			res.expectSuccessful();
+			expect(res.getData<ProjectSettings>().overwritePluginYml).toBe(true);
+		});
+
+		test('Requires auth', async () => {
+			const user = await createUser(env);
+			const project = await createProject(env, user);
+
+			const res = await TestRequest.new(`/api/projects/${project.name}/settings`).run();
+			res.expectStatus(401);
+			res.expectError(errors.NoAuthentication);
+		});
+
+		test('Cannot get settings for another user\'s project', async () => {
+			const owner = await createUser(env);
+			const otherUser = await createUser(env);
+			const otherAuth = await createAuth(otherUser);
+			const project = await createProject(env, owner);
+
+			const res = await TestRequest.new(`/api/projects/${project.name}/settings`)
+				.withAuth(otherAuth)
+				.run();
+			res.expectStatus(404);
+			res.expectError(errors.ProjectNotFound);
+		});
+	});
+
+	describe('PATCH /:projectName management', () => {
+		test('Cannot rename a project to a name which is taken', async () => {
+			const user = await createUser(env);
+			const otherUser = await createUser(env);
+			const auth = await createAuth(user);
+			const project = await createProject(env, user);
+			const otherProject = await createProject(env, otherUser);
+
+			const res = await createUpdateProjectRequest(auth, project, { name: otherProject.name }).run();
+			res.expectStatus(400);
+			res.expectError(errors.ProjectAlreadyExists);
+		});
+
+		test('Can change the casing of a project name', async () => {
+			const user = await createUser(env);
+			const auth = await createAuth(user);
+			const project = await createProject(env, user, { name: 'casing-project' });
+
+			const res = await createUpdateProjectRequest(auth, project, { name: 'Casing-Project' }).run();
+			res.expectStatus(200);
+			expect(res.getData<Project>().name).toBe('Casing-Project');
+		});
+
+		test('Can set the default release channel by name', async () => {
+			const user = await createUser(env);
+			const auth = await createAuth(user);
+			const project = await createProject(env, user);
+			await createReleaseChannel(env, project, { name: 'Stable' });
+
+			const res = await createUpdateProjectRequest(auth, project, { defaultReleaseChannel: 'Stable' }).run();
+			res.expectStatus(200);
+			res.expectSuccessful();
+
+			const projectRes = await TestRequest.new(`/api/projects/${project.name}`).run();
+			expect(projectRes.getData<ProjectResponse>().defaultReleaseChannel?.name).toBe('Stable');
+		});
+
+		test('Setting an unknown default release channel fails', async () => {
+			const user = await createUser(env);
+			const auth = await createAuth(user);
+			const project = await createProject(env, user);
+
+			const res = await createUpdateProjectRequest(auth, project, { defaultReleaseChannel: 'Nope' }).run();
+			res.expectStatus(404);
+			res.expectError(errors.ReleaseChannelNotFound);
+		});
+
+		test('Can clear links with null', async () => {
+			const user = await createUser(env);
+			const auth = await createAuth(user);
+			const project = await createProject(env, user, {
+				repoLink: 'https://github.com/WalshyDev/blob-builds',
+				wikiLink: 'https://blob.build/docs',
+			});
+
+			const res = await createUpdateProjectRequest(auth, project, { repoLink: null, wikiLink: null }).run();
+			res.expectStatus(200);
+
+			const data = res.getData<Project>();
+			expect(data.repoLink).toBeNull();
+			expect(data.wikiLink).toBeNull();
+		});
+	});
+
+	describe('POST /:projectName/new wiki link', () => {
+		test('Wiki link is saved on create', async () => {
+			const user = await createUser(env);
+			const auth = await createAuth(user);
+
+			const res = await createNewProjectRequest(auth, {
+				name: 'Wiki-project',
+				description: 'A test project',
+				wikiLink: 'https://blob.build/docs',
+			}).run();
+			res.expectStatus(200);
+
+			const projectRes = await TestRequest.new('/api/projects/Wiki-project').run();
+			expect(projectRes.getData<ProjectResponse>().wikiLink).toBe('https://blob.build/docs');
 		});
 	});
 });
