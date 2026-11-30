@@ -125,12 +125,14 @@ class _ProjectStore {
 	getProjectByName(projectName: string): Promise<Project | undefined> {
 		return getDb()
 			.select({
-				...projects,
+				...getTableColumns(projects),
+				owner: sql<string>`${users.name}`.as('owner_name'),
 				releaseChannels: sql<string[]>`
 					(SELECT json_group_array(name) FROM release_channels WHERE release_channels.project_id = projects.project_id)
 				`.mapWith((channels: string) => JSON.parse(channels)),
 			})
 			.from(projects)
+			.leftJoin(users, eq(users.userId, projects.userId))
 			.where(eq(projects.name, projectName))
 			.get();
 	}

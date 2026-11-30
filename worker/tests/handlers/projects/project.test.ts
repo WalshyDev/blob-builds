@@ -118,6 +118,7 @@ describe('/api/projects', () => {
 
 			const data = res.getData<ProjectResponse>();
 			expect(data.name).toBe(project.name);
+			expect(data.owner).toBe(user.name);
 
 			expect(data.defaultReleaseChannel).toBeDefined();
 			expect(data.defaultReleaseChannel?.name).toBe('Dev');
