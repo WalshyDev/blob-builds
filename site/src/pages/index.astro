@@ -1,30 +1,24 @@
 ---
 import Layout from '~/layouts/Layout.astro';
 import { getProjects } from '~/api/api';
-import SearchableProjects from '~/components/projects/SearchableProjects';
-import { buildProjectList } from '~/api/utils';
+import ProjectDirectory from '~/components/projects/ProjectDirectory';
+import Notice from '~/components/ui/Notice';
 
-let projects: ProjectResponse[] = [];
-
-// The project given in this list has 2 special properties "owner" and "releaseChannels"
 const res = await getProjects(Astro);
-if (res.success) {
-	projects = res.data;
-} else {
-	console.error(res.error);
-}
-
-const projectList = buildProjectList(projects);
+const projects = res.success ? res.data : [];
 ---
 
 <Layout>
 	<main>
-		<SearchableProjects
-			placeholder='Search project...'
-			className='w-4/5 mx-auto my-4'
-			hideWithoutJs
-			projects={projectList}
-			client:load
-		/>
+		<header class='mb-8 max-w-2xl'>
+			<h1 class='text-3xl font-semibold tracking-tight text-fg sm:text-4xl'>Minecraft plugin builds</h1>
+			<p class='mt-3 text-lg'>
+				Every build of Slimefun, its addons and more, straight from their repositories. Pick a project to see its builds, or grab the latest one.
+			</p>
+		</header>
+
+		{!res.success && <Notice tone='error' className='mb-4'>Projects could not be loaded right now. Try refreshing in a minute.</Notice>}
+
+		<ProjectDirectory projects={projects} client:load />
 	</main>
 </Layout>

@@ -1,70 +1,73 @@
-import { EyeIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
+import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
 
-interface Icons {
-	[key: string]: JSX.Element;
+export const fieldClasses = clsx(
+	'w-full rounded-lg border border-line bg-ink px-3 py-2 text-fg placeholder:text-muted/70',
+	'focus:border-slime focus:outline-none focus:ring-1 focus:ring-slime',
+	'disabled:cursor-not-allowed disabled:text-muted',
+);
+
+interface FieldProps {
+	name: string;
+	label?: string | undefined;
+	hint?: ReactNode | undefined;
+	error?: string | undefined;
+	children: ReactNode;
 }
 
-const icons: Icons = {
-	'eye': <EyeIcon />,
-};
-
-interface IconProps {
-	name?: string | undefined;
-	icon?: keyof typeof icons;
-	iconPosition?: 'left' | 'right';
-	iconClickable?: boolean | undefined;
-}
-
-interface Props extends React.InputHTMLAttributes<HTMLInputElement>, IconProps {
-	name?: string | undefined;
-	label?: string;
-	labelClassName?: string;
-	hidden?: boolean;
-}
-
-export default function Input({
-	name,
-	label,
-	labelClassName,
-	icon,
-	iconPosition = 'left',
-	iconClickable,
-	className,
-	...props
-}: Props) {
-	return <div>
-		{label && <label htmlFor={name} className={labelClassName}>
+// Label, hint and error around any control
+export function Field({ name, label, hint, error, children }: FieldProps) {
+	return <div className='space-y-1.5'>
+		{label && <label htmlFor={name} className='block text-sm font-medium text-fg'>
 			{label}
 		</label>}
 
-		<div className='relative'>
-			{icon && iconPosition === 'left' && <Icon name={name} icon={icon} iconClickable={iconClickable} />}
-			<input
-				{...props}
-				id={name}
-				name={name}
-				className={clsx(
-					'w-full p-2 rounded border border-default bg-default',
-					icon && iconPosition === 'left' && 'pl-10',
-					icon && iconPosition === 'right' && 'pr-10',
-					className,
-				)}
-			/>
-			{icon && iconPosition === 'right' && <Icon name={name} icon={icon} iconClickable={iconClickable} />}
-		</div>
+		{children}
+
+		{hint && !error && <p id={`${name}-hint`} className='text-sm text-muted'>{hint}</p>}
+		{error && <p id={`${name}-error`} className='text-sm text-danger'>{error}</p>}
 	</div>;
 }
 
-function Icon({ name, icon, iconClickable }: IconProps) {
-	return <span
-		id={`${name}-icon`}
-		/* mt-1 to center in input -- kinda jank, probably a better way but this works for now */
-		className={clsx(
-			'absolute w-8 h-8 inset-y-0 right-0 mt-1',
-			iconClickable && 'cursor-pointer',
-		)}
-	>
-		{icon && icons[icon]}
-	</span>;
+interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+	name: string;
+	label?: string | undefined;
+	hint?: ReactNode | undefined;
+	error?: string | undefined;
+	trailing?: ReactNode | undefined;
+}
+
+export default function Input({ name, label, hint, error, trailing, className, ...props }: InputProps) {
+	return <Field name={name} label={label} hint={hint} error={error}>
+		<div className='relative'>
+			<input
+				id={name}
+				name={name}
+				aria-invalid={error !== undefined}
+				aria-describedby={error ? `${name}-error` : hint ? `${name}-hint` : undefined}
+				className={clsx(fieldClasses, trailing !== undefined && 'pr-12', className)}
+				{...props}
+			/>
+			{trailing !== undefined && <div className='absolute inset-y-0 right-1 flex items-center'>{trailing}</div>}
+		</div>
+	</Field>;
+}
+
+interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+	name: string;
+	label?: string | undefined;
+	hint?: ReactNode | undefined;
+	error?: string | undefined;
+}
+
+export function TextArea({ name, label, hint, error, className, ...props }: TextAreaProps) {
+	return <Field name={name} label={label} hint={hint} error={error}>
+		<textarea
+			id={name}
+			name={name}
+			aria-invalid={error !== undefined}
+			className={clsx(fieldClasses, 'min-h-28', className)}
+			{...props}
+		/>
+	</Field>;
 }

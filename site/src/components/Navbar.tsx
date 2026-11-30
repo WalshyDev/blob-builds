@@ -1,147 +1,83 @@
 import { Disclosure } from '@headlessui/react';
 import { Bars3Icon, XMarkIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
-import { H1 } from '~/components/html/Headings';
+import Logo from '~/components/icons/Logo';
 
 interface Item {
 	name: string;
 	href: string;
-	current?: boolean;
 }
 
 const navigation: Item[] = [
 	{ name: 'Projects', href: '/' },
-	{ name: 'Developers', href: '/docs' },
+	{ name: 'API docs', href: '/docs' },
 ];
 
-const logedInNavItems: Item[] = [
-	{ name: 'Control Panel', href: '/panel' },
-	{ name: 'Settings', href: '/account' },
+const loggedInNavigation: Item[] = [
+	{ name: 'Your projects', href: '/panel' },
+	{ name: 'Account', href: '/account' },
+];
+
+const loggedOutNavigation: Item[] = [
+	{ name: 'Log in', href: '/login' },
 ];
 
 interface Props {
 	loggedIn: boolean;
+	currentPath: string;
 }
 
-export default function Navbar({ loggedIn }: Props) {
+function isCurrent(item: Item, currentPath: string) {
+	if (item.href === '/') {
+		return currentPath === '/' || currentPath.startsWith('/project/');
+	}
+
+	return currentPath.startsWith(item.href);
+}
+
+export default function Navbar({ loggedIn, currentPath }: Props) {
+	const accountNavigation = loggedIn ? loggedInNavigation : loggedOutNavigation;
+
 	return (
-		<Disclosure as="nav" className="bg-zinc-800 mb-6">
+		<Disclosure as='nav' className='border-b border-line bg-surface'>
 			{({ open }) => (
 				<>
-					<div className="mx-auto max-w-7xl px-2 sm:px-6 lg:px-8">
-						<div className="relative flex h-16 items-center justify-between">
-							<div className="absolute inset-y-0 left-0 flex items-center sm:hidden">
-								{/* Mobile menu button*/}
-								<Disclosure.Button className={clsx(
-									'relative inline-flex items-center justify-center rounded-md p-2',
-									'text-gray-400 hover:bg-gray-700 hover:text-white',
-									'focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white',
-								)}>
-									<span className="absolute -inset-0.5" />
-									<span className="sr-only">Open main menu</span>
-									{open ? (
-										<XMarkIcon className="block h-6 w-6" aria-hidden="true" />
-									) : (
-										<Bars3Icon className="block h-6 w-6" aria-hidden="true" />
-									)}
-								</Disclosure.Button>
+					<div className='mx-auto flex h-16 max-w-6xl items-center gap-8 px-4 sm:px-6 lg:px-8'>
+						<a href='/' className='flex items-center gap-2 text-fg'>
+							<Logo className='h-7 w-7 text-slime' />
+							<span className='text-lg font-semibold tracking-tight'>Blob Builds</span>
+						</a>
+
+						<div className='hidden flex-1 items-center justify-between sm:flex'>
+							<div className='flex gap-1'>
+								{navigation.map((item) => (
+									<NavItem key={item.href} item={item} current={isCurrent(item, currentPath)} />
+								))}
 							</div>
-							<div className="flex flex-1 items-center justify-center sm:items-stretch sm:justify-start">
-								<H1 className='text-primary'>
-									<a href='/'>Blob Builds</a>
-								</H1>
-								<div className="hidden sm:ml-6 sm:block">
-									<div className="flex space-x-4">
-										{navigation.map((item) => (
-											<NavItem
-												key={`navitem-${item.name}`}
-												name={item.name}
-												href={item.href}
-												current={item.current}
-											/>
-										))}
-									</div>
-								</div>
-							</div>
-							<div
-								className={clsx(
-									'hidden sm:block absolute',
-									'inset-y-0 right-0 flex items-center pr-2 sm:static sm:inset-auto sm:ml-6 sm:pr-0',
-								)}
-							>
-								{loggedIn
-									? <>
-										{logedInNavItems.map((item) => (
-											<NavItem
-												key={`navitem-${item.name}`}
-												name={item.name}
-												href={item.href}
-												current={item.current}
-											/>
-										))}
-									</>
-									: <a
-										href='/login'
-										className={clsx(
-											'text-primary hover:bg-zinc-700 hover:text-white',
-											'rounded-md px-3 py-2 text-sm font-medium',
-										)}
-									>
-										Login
-									</a>
-								}
+
+							<div className='flex gap-1'>
+								{accountNavigation.map((item) => (
+									<NavItem key={item.href} item={item} current={isCurrent(item, currentPath)} />
+								))}
 							</div>
 						</div>
+
+						<Disclosure.Button className={clsx(
+							'ml-auto rounded-lg p-2 text-muted hover:bg-raised hover:text-fg sm:hidden',
+							'focus-visible:outline focus-visible:outline-2 focus-visible:outline-slime',
+						)}>
+							<span className='sr-only'>{open ? 'Close menu' : 'Open menu'}</span>
+							{open
+								? <XMarkIcon className='h-6 w-6' aria-hidden='true' />
+								: <Bars3Icon className='h-6 w-6' aria-hidden='true' />}
+						</Disclosure.Button>
 					</div>
 
-					<Disclosure.Panel className="sm:hidden">
-						<div className="space-y-1 px-2 pb-3 pt-2">
-							{navigation.map((item) => (
-								<Disclosure.Button
-									key={`mobildenav-${item.name}`}
-									as="a"
-									href={item.href}
-									className={clsx(
-										item.current ? 'bg-gray-900 text-white' : 'text-gray-300 hover:bg-gray-700 hover:text-white',
-										'block rounded-md px-3 py-2 text-base font-medium',
-									)}
-									aria-current={item.current ? 'page' : undefined}
-								>
-									{item.name}
-								</Disclosure.Button>
+					<Disclosure.Panel className='border-t border-line sm:hidden'>
+						<div className='space-y-1 px-4 py-3'>
+							{[...navigation, ...accountNavigation].map((item) => (
+								<NavItem key={item.href} item={item} current={isCurrent(item, currentPath)} block />
 							))}
-
-							<hr />
-
-							{loggedIn
-								? <>
-									{logedInNavItems.map((item) => (
-										<Disclosure.Button
-											key={`mobildenav-${item.name}`}
-											as="a"
-											href={item.href}
-											className={clsx(
-												item.current ? 'bg-gray-900 text-white' : 'text-gray-300 hover:bg-gray-700 hover:text-white',
-												'block rounded-md px-3 py-2 text-base font-medium',
-											)}
-											aria-current={item.current ? 'page' : undefined}
-										>
-											{item.name}
-										</Disclosure.Button>
-									))}
-								</>
-								: <Disclosure.Button
-									key={'mobile-nav-login'}
-									as="a"
-									href='/login'
-									className={clsx(
-										'text-gray-300 hover:bg-gray-700 hover:text-white',
-										'block rounded-md px-3 py-2 text-base font-medium',
-									)}
-								>
-									Login
-								</Disclosure.Button>
-							}
 						</div>
 					</Disclosure.Panel>
 				</>
@@ -151,20 +87,22 @@ export default function Navbar({ loggedIn }: Props) {
 }
 
 interface NavItemProps {
-	name: string;
-	href: string;
-	current?: boolean | undefined;
+	item: Item;
+	current: boolean;
+	block?: boolean;
 }
 
-function NavItem({ name, href, current }: NavItemProps) {
+function NavItem({ item, current, block }: NavItemProps) {
 	return <a
-		href={href}
+		href={item.href}
 		className={clsx(
-			current ? 'bg-zinc-900 text-primary' : 'text-default hover:bg-zinc-700 hover:text-white',
-			'rounded-md px-3 py-2 text-sm font-medium',
+			'rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+			'focus-visible:outline focus-visible:outline-2 focus-visible:outline-slime',
+			current ? 'bg-raised text-fg' : 'text-muted hover:bg-raised hover:text-fg',
+			block && 'block',
 		)}
 		aria-current={current ? 'page' : undefined}
 	>
-		{name}
+		{item.name}
 	</a>;
 }

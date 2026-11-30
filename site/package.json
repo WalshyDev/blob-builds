@@ -17,6 +17,7 @@
 		"@astrojs/cloudflare": "10.2.0",
 		"@astrojs/react": "3.3.0",
 		"@astrojs/tailwind": "5.1.0",
+		"@fontsource-variable/rubik": "5.3.0",
 		"@headlessui/react": "1.7.18",
 		"@heroicons/react": "2.1.1",
 		"@types/react": "18.2.48",

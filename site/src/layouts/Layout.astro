@@ -1,22 +1,43 @@
 ---
+import '@fontsource-variable/rubik';
 import { isLoggedIn } from '~/auth/auth';
 import Navbar from '~/components/Navbar';
 
+interface Props {
+	title?: string;
+	description?: string;
+}
+
+const { title, description } = Astro.props;
+
 const loggedIn = await isLoggedIn(Astro);
+const pageTitle = title ? `${title} | Blob Builds` : 'Blob Builds';
+const pageDescription = description ?? 'Download builds of Minecraft plugins, primarily Slimefun and its addons.';
 ---
 
 <!doctype html>
-<html lang='en'>
+<html lang='en' class='bg-ink'>
 	<head>
-		<title>Blob Builds</title>
 		<meta charset='UTF-8' />
-		<meta name='description' content="The place to download a bunch of Minecraft plugins, primarily for Slimefun and it's addons." />
-		<meta name='viewport' content='width=device-width' />
+		<title>{pageTitle}</title>
+		<meta name='description' content={pageDescription} />
+		<meta name='viewport' content='width=device-width, initial-scale=1' />
+		<meta name='theme-color' content='#141826' />
 		<link rel='icon' type='image/svg+xml' href='/favicon.svg' />
 	</head>
-	<body class='w-full h-full bg-zinc-900 text-gray-400'>
-		<Navbar loggedIn={loggedIn} client:load /> <!-- Load with JS if possible so the mobile menu works -->
+	<body class='flex min-h-screen flex-col bg-ink font-sans text-muted antialiased selection:bg-slime/30 selection:text-fg'>
+		<Navbar loggedIn={loggedIn} currentPath={Astro.url.pathname} client:load />
 
-		<slot />
+		<div class='mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8'>
+			<slot />
+		</div>
+
+		<footer class='border-t border-line'>
+			<div class='mx-auto flex max-w-6xl flex-wrap gap-x-6 gap-y-2 px-4 py-6 text-sm sm:px-6 lg:px-8'>
+				<span>Blob Builds</span>
+				<a class='hover:text-fg' href='/docs'>API docs</a>
+				<a class='hover:text-fg' href='https://github.com/WalshyDev/blob-builds' target='_blank' rel='noopener noreferrer'>Source on GitHub</a>
+			</div>
+		</footer>
 	</body>
 </html>

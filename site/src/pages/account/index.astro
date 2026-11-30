@@ -1,10 +1,10 @@
 ---
 import { getUser } from '~/api/api';
-import Card from '~/components/card/Card';
-import CardGroup from '~/components/card/CardGroup';
+import ApiToken from '~/components/account/ApiToken';
 import { H1 } from '~/components/html/Headings';
 import Input from '~/components/html/Input';
-import OAuthProvider from '~/components/oauth/OAuthProvider';
+import GitHub from '~/components/icons/GitHub';
+import Section from '~/components/ui/Section';
 import Layout from '~/layouts/Layout.astro';
 
 const userRes = await getUser(Astro);
@@ -16,49 +16,35 @@ if (!userRes.success) {
 const user = userRes.data;
 ---
 
-<Layout>
-	<main class='w-4/5 m-auto'>
-		<H1 className='mb-4'>User Settings</H1>
+<Layout title='Account'>
+	<main class='mx-auto max-w-3xl space-y-6'>
+		<H1>Account</H1>
 
-		<CardGroup>
-			{/* TODO: Make username editable */}
-			<Card title='User'>
+		<Section title='Profile'>
+			<div class='space-y-5'>
 				<Input
 					name='username'
 					label='Username'
-					disabled={true}
+					hint='Your username comes from GitHub and is shown as the owner of your projects.'
+					readOnly
 					value={user.name}
 				/>
-			</Card>
 
-			{/* TODO: Hidable API token */}
-			<Card title='API'>
-				<Input
-					name='apiToken'
-					label='API Token'
-					disabled={true}
-					value={user.apiToken}
-					type='password'
-					icon='eye'
-					iconPosition='right'
-					iconClickable
-				/>
-			</Card>
-		</CardGroup>
+				{user.oauthProvider === 'github' && <p class='flex items-center gap-2 text-sm'>
+					<GitHub className='h-4 w-4 fill-fg' />
+					Signed in with GitHub
+				</p>}
+			</div>
+		</Section>
 
-		<CardGroup>
-			<Card title='OAuth'>
-				<p>
-					You are logged in with <OAuthProvider provider={user.oauthProvider} />.
-				</p>
-			</Card>
-		</CardGroup>
+		<Section
+			title='API access'
+			description='Upload builds from CI with the GitHub Action, or call the API directly.'
+		>
+			<ApiToken apiToken={user.apiToken} client:load />
+			<p class='mt-2 text-sm'>
+				See the <a class='text-slime hover:underline' href='/docs/upload/github-action/'>GitHub Action guide</a> to set up automatic uploads.
+			</p>
+		</Section>
 	</main>
 </Layout>
-
-<script>
-	document.getElementById('apiToken-icon')?.addEventListener('click', () => {
-		const input = document.getElementById('apiToken')! as HTMLInputElement;
-		input.type = input.type === 'password' ? 'text' : 'password';
-	});
-</script>
