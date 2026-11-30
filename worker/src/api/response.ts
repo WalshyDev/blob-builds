@@ -3,7 +3,7 @@ import { Project, ReleaseChannel } from '~/store/schema';
 
 export function toProjectResponse(
 	proj: Project | SingleProjectListNew,
-	releaseChannel?: ReleaseChannel,
+	releaseChannel?: ReleaseChannel | null,
 ): ProjectResponse {
 	let releaseChannelResponse: ReleaseChannelResponse | null = null;
 	if (releaseChannel !== undefined && releaseChannel !== null && typeof releaseChannel === 'object') {

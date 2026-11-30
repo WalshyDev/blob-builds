@@ -74,6 +74,26 @@ describe('/api/projects', () => {
 			expect(data[2].defaultReleaseChannel?.name).toBe('Test');
 		});
 
+		// D1 limits a query to 100 bound parameters, so this must not bind one per project
+		test('Can get more than 100 projects', async () => {
+			const user = await createUser(env);
+
+			const projectCount = 150;
+			for (let i = 0; i < projectCount; i++) {
+				await createProject(env, user, undefined, { name: `Channel-${i}` });
+			}
+
+			const res = await TestRequest.new('/api/projects').run();
+			res.expectStatus(200);
+			res.expectSuccessful();
+			res.expectData();
+
+			const data = res.getData<ProjectResponse[]>();
+			expect(data).toHaveLength(projectCount);
+			expect(data[0].defaultReleaseChannel?.name).toBe('Channel-0');
+			expect(data[projectCount - 1].defaultReleaseChannel?.name).toBe(`Channel-${projectCount - 1}`);
+		});
+
 		test('No projects returns an empty array', async () => {
 			const res = await TestRequest.new('/api/projects').run();
 			res.expectStatus(200);
