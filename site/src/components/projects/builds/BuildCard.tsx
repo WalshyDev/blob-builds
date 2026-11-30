@@ -37,7 +37,7 @@ export default function BuildCard({ project, build, latest }: Props) {
 		</div>
 
 		<div className='flex items-center justify-between gap-4 sm:flex-col sm:items-end sm:justify-start'>
-			<span className='text-sm'>MC {build.supportedVersions}</span>
+			<span className='text-sm'>Supports {build.supportedVersions}</span>
 			<ButtonLink
 				href={build.fileDownloadUrl}
 				size='sm'

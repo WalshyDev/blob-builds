@@ -27,7 +27,7 @@ export default function LatestBuild({ project, releaseChannel, build }: Props) {
 
 				<dl className='mt-5 space-y-2 text-sm'>
 					<div className='flex justify-between gap-4'>
-						<dt>Minecraft</dt>
+						<dt>Supports</dt>
 						<dd className='text-right text-fg'>{build.supportedVersions}</dd>
 					</div>
 					{build.commitHash && <div className='flex justify-between gap-4'>

@@ -37,7 +37,7 @@ export default function ProjectRow({ project }: Props) {
 		{channel && <div className='relative flex items-center gap-3 sm:justify-end'>
 			<div className='flex flex-wrap items-center gap-2 text-sm sm:flex-col sm:items-end sm:gap-1'>
 				<Badge tone='channel'>{channel.name}</Badge>
-				<span className='text-muted'>MC {channel.supportedVersions}</span>
+				<span className='text-muted'>Supports {channel.supportedVersions}</span>
 			</div>
 
 			<ButtonLink
