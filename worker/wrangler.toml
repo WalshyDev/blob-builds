@@ -2,7 +2,7 @@ name = "blob-builds-api"
 main = "src/index.ts"
 account_id = "4e599df4216133509abaac54b109a647"
 compatibility_date = "2023-11-21"
-compatibility_flags = ["nodejs_compat"]
+compatibility_flags = ["nodejs_compat", "rpc"]
 logpush = true
 
 [observability]
@@ -27,11 +27,14 @@ routes = [
 [env.production.vars]
 ENVIRONMENT = "production"
 # Secret: SENTRY_DSN
-# Secret: CLOUDFLARE_API_TOKEN
 
 # GitHub
 GITHUB_CLIENT_ID = "d513c731f2ba83a0fec2"
 # Secret: GITHUB_CLIENT_SECRET
+
+# Analytics SQL, used to query the download datasets
+[env.production.analytics]
+binding = "ANALYTICS"
 
 [env.production.version_metadata]
 binding = "VERSION_METADATA"
@@ -65,12 +68,16 @@ routes = [
 
 [env.dev.vars]
 ENVIRONMENT = "dev"
-# Secret: SENTRY_DS
-# Secret: CLOUDFLARE_API_TOKENN
+# Secret: SENTRY_DSN
 
 # GitHub
 GITHUB_CLIENT_ID = "e776a0171c7c88d6ceec"
 # Secret: GITHUB_CLIENT_SECRET
+
+# Analytics SQL, used to query the download datasets
+[env.dev.analytics]
+binding = "ANALYTICS"
+remote = true
 
 [env.dev.version_metadata]
 binding = "VERSION_METADATA"

@@ -411,6 +411,5 @@ export async function getProjectAnalytics(ctx: Ctx) {
 		return errors.InternalError.toResponse(ctx);
 	}
 
-	const data = await analytics.json();
-	return success('Success', data);
+	return success('Success', analytics);
 }

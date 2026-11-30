@@ -2,92 +2,83 @@ import { getStore } from '~/utils/storage';
 import { timeWindowToChInterval } from '@/time/timewindow';
 import { TimeWindow } from '@/types/general';
 
-const ACCOUNT_ID = '4e599df4216133509abaac54b109a647';
-const PROD_TABLE = 'blob_builds_downloads';
-const DEV_TABLE = 'blob_builds_dev_downloads';
+// Analytics Engine datasets are exposed to the Analytics SQL binding under `events.analyticsEngine`
+const PROD_TABLE = 'events.analyticsEngine.blob_builds_downloads';
+const DEV_TABLE = 'events.analyticsEngine.blob_builds_dev_downloads';
+
+const CACHE_KEY_HOST = 'https://analytics.local';
+const CACHE_TTL_SECONDS = 300;
 
 interface AnalyticsOptions {
 	projectName: string;
 	timeWindow: TimeWindow;
 }
 
-const CACHE_KEY_HOST = 'https://analytics.local';
+export type DownloadDataPoint = {
+	ts: number;
+	downloads: number;
+};
 
-export async function fetchProjectAnalytics(opts: AnalyticsOptions): Promise<Response | null> {
+export interface ProjectAnalytics {
+	data: DownloadDataPoint[];
+	rows: number;
+}
+
+export async function fetchProjectAnalytics(opts: AnalyticsOptions): Promise<ProjectAnalytics | null> {
 	const store = getStore();
 	const cache = caches.default;
-	const cacheKey = getCacheKey(`project/${opts.projectName}/${opts.timeWindow}`);
+	const cacheKey = new Request(`${CACHE_KEY_HOST}/project/${encodeURIComponent(opts.projectName)}/${opts.timeWindow}`);
 
-	// Try and match the cache
 	const cachedRes = await cache.match(cacheKey);
 	if (cachedRes !== undefined) {
-		console.log('Hit cache for project analytics -', cacheKey.url);
-		return cachedRes;
+		return cachedRes.json<ProjectAnalytics>();
 	}
 
-	// Fetch anaytics
-	const res = await query(`
+	const table = store.env.ENVIRONMENT === 'production' ? PROD_TABLE : DEV_TABLE;
+	const result = await query<DownloadDataPoint>(`
 		SELECT
 			toUnixTimestamp(toStartOfInterval(timestamp, INTERVAL '1' DAY)) AS ts,
-			sum(_sample_interval) AS downloads
-		FROM ${store.env.ENVIRONMENT === 'production' ? PROD_TABLE : DEV_TABLE}
+			count() AS downloads
+		FROM ${table}
 		WHERE timestamp >= now() - ${timeWindowToChInterval(opts.timeWindow)}
-			AND index1 = '${opts.projectName}'
+			AND index1 = $projectName
 		GROUP BY ts
 		ORDER BY ts ASC
-		FORMAT JSON
-	`);
+	`, { projectName: opts.projectName });
 
-	if (res === null) return null;
+	if (result === null) return null;
 
-	const cacheableResponse = new Response(res.body, res);
-	cacheableResponse.headers.set('Cache-Control', 'public, max-age=300');
+	const analytics: ProjectAnalytics = { data: result.data, rows: result.rows };
 
-	// Insert into cache async
-	store.ctx.waitUntil(cache.put(cacheKey, cacheableResponse.clone()));
+	const cacheableResponse = Response.json(analytics, {
+		headers: { 'Cache-Control': `public, max-age=${CACHE_TTL_SECONDS}` },
+	});
+	store.ctx.waitUntil(cache.put(cacheKey, cacheableResponse));
 
-	return cacheableResponse;
+	return analytics;
 }
 
-function getCacheKey(cacheProperties: string) {
-	return new Request(`${CACHE_KEY_HOST}/${cacheProperties}`);
-}
-
-export async function query(sql: string): Promise<Response | null> {
+async function query<T extends Record<string, unknown>>(
+	sql: string,
+	params: Record<string, AnalyticsSQLParameter>,
+): Promise<AnalyticsSQLResult<T> | null> {
 	const store = getStore();
 	store.sentry.addBreadcrumb({
 		message: 'Fetching analytics',
 		category: 'query',
-		data: {
-			sql,
-		},
+		data: { sql, params },
 	});
 
-	const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/analytics_engine/sql`, {
-		method: 'POST',
-		body: sql,
-		headers: {
-			'Authorization': `Bearer ${store.env.CLOUDFLARE_API_TOKEN}`,
-		},
-	});
-
-	if (!res.ok) {
-		const body = await res.text();
-
-		console.error(`Failed to fetch analytics, status: ${res.status}`);
-		console.error(body);
+	try {
+		return await store.env.ANALYTICS.query<T>({ query: sql, params });
+	} catch (err) {
+		console.error('Failed to fetch analytics', err);
 		store.sentry.addBreadcrumb({
 			level: 'error',
-			message: `Failed to fetch analytics, status: ${res.status}`,
-			data: {
-				sql,
-				status: res.status,
-				body: body,
-			},
+			message: 'Failed to fetch analytics',
+			data: { sql, params, error: String(err) },
 		});
 
 		return null;
 	}
-
-	return res;
 }
